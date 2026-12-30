@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
 
@@ -26,7 +25,7 @@ public sealed partial class MainPage : Page
     private const int DELAY = 200; // Delay in milliseconds for mouse events
     private int _count = 0;
     private InputValues _inputValues = new();
-    private bool _isClicking = false;
+    private bool _isBusy = false;
 
     public MainPage(
         IInputReaderService inputReaderService, 
@@ -42,25 +41,15 @@ public sealed partial class MainPage : Page
         _clickTimer.Tick += ClickLoop;
     }
 
-    internal nint OnWindowMessage(nint wParam)
+    internal void OnHotKey(int id)
     {
-        // Handle your hotkey here (e.g., start/stop clicker)
-        if (wParam.ToInt32() == MainWindow.HOTKEY_ID_1)
-        {
-            if (_isClicking)
-            {
-                StopButton_Click(StopButton, new());
-            }
-            else
-            {
-                StartButton_Click(StartButton, new());
-            }
+        if (id != MainWindow.HOTKEY_ID_1) return;
 
-            // Toggle recording state
-            _isClicking = !_isClicking;
-        }
-
-        return nint.Zero;
+        // The button state is the truth, however clicking was started or ended.
+        if (StopButton.IsEnabled)
+            StopButton_Click(StopButton, new());
+        else
+            StartButton_Click(StartButton, new());
     }
 
     private void StartButton_Click(object sender, RoutedEventArgs e)
@@ -91,15 +80,6 @@ public sealed partial class MainPage : Page
         StopButton.IsEnabled = false;
 
         _clickTimer?.Stop();
-    }
-
-    private void SettingsButton_Click(object sender, RoutedEventArgs e)
-    {
-        var settingsPage = App.Services?.GetRequiredService<SettingsPage>();
-        var window = App.Services?.GetRequiredService<MainWindow>();
-
-        if (window != null)
-            window.MainFrame.Content = settingsPage;
     }
 
     private void RecordButton_Click(object sender, RoutedEventArgs e)
@@ -144,6 +124,10 @@ public sealed partial class MainPage : Page
 
     private async void ClickLoop(object? sender, object? e)
     {
+        // A short interval can tick again before the last click finished.
+        if (_isBusy) return;
+        _isBusy = true;
+
         if (_inputValues.LoopTypes == LoopTypes.Count) _count++;
         if (_inputValues.IntervalType == IntervalTypes.Random)
         {
@@ -165,9 +149,12 @@ public sealed partial class MainPage : Page
 
         if (_inputValues.ClickType == ClickTypes.Double)
         {
-            Thread.Sleep(DELAY);
-            await SendSingleClickAsync(input);
+            await Task.Delay(DELAY);
+            if (_clickTimer.IsEnabled)
+                await SendSingleClickAsync(input);
         }
+
+        _isBusy = false;
 
         if (_inputValues.LoopTypes == LoopTypes.Count && _count >= _inputValues.RepeatCount)
         {

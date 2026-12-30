@@ -1,3 +1,4 @@
+using EasyAutoClicker.Core.Helpers;
 using EasyAutoClicker.Services;
 using EasyAutoClicker.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,7 +8,6 @@ using Microsoft.UI.Xaml.Controls;
 using System;
 using WinRT.Interop;
 using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
-using static EasyAutoClicker.Core.Helpers.WindowsHotkeyHelper;
 
 namespace EasyAutoClicker;
 
@@ -55,47 +55,31 @@ public sealed partial class MainWindow : Window
 
     internal void RegisterHotKeys()
     {
-        _hwnd = WindowNative.GetWindowHandle(this);
-        if (_hwnd == IntPtr.Zero)
-            throw new InvalidOperationException("Window handle is not available.");
-
-        if (!RegisterHotKey(_hwnd, HOTKEY_ID_1, 0, VK_F9))
-            throw new InvalidOperationException("Failed to register hotkey F9.");
-        if (!RegisterHotKey(_hwnd, HOTKEY_ID_2, 0, VK_F10))
-            throw new InvalidOperationException("Failed to register hotkey F10.");
-
-        Initialize(_hwnd, OnWindowMessage);
-    }
-
-    internal nint OnWindowMessage(nint hwnd, uint msg, nint wParam, nint lParam)
-    {
-        const int WM_HOTKEY = 0x0312;
-        if (msg == WM_HOTKEY)
+        WindowsHotkeyHelper.Initialize(key =>
         {
-            var currentPage = MainFrame.Content as Page;
-
-            if (currentPage is MainPage mainPage)
+            int? id = (uint)key switch
             {
-                mainPage.OnWindowMessage(wParam);
-            }
-            else if (currentPage is RecordAndPlaybackPage recordPage)
-            {
-                recordPage.OnWindowMessage(wParam);
-            }
-            else if (currentPage is SettingsPage settingsPage)
-            {
-                SettingsPage.OnWindowMessage(wParam);
-            }
+                VK_F9 => HOTKEY_ID_1,
+                VK_F10 => HOTKEY_ID_2,
+                _ => null
+            };
 
-            return nint.Zero; // Return 0 to indicate the message was handled
-        }
-
-        return CallOriginal(hwnd, msg, wParam, lParam);
+            // Leave the hook callback before doing any work.
+            if (id is int hotkey)
+                DispatcherQueue.TryEnqueue(() => OnHotKey(hotkey));
+        });
     }
 
-    ~MainWindow()
+    private void OnHotKey(int id)
     {
-        UnregisterHotKey(_hwnd, HOTKEY_ID_1);
-        UnregisterHotKey(_hwnd, HOTKEY_ID_2);
+        switch (MainFrame.Content)
+        {
+            case MainPage mainPage:
+                mainPage.OnHotKey(id);
+                break;
+            case RecordAndPlaybackPage recordPage:
+                recordPage.OnHotKey(id);
+                break;
+        }
     }
 }

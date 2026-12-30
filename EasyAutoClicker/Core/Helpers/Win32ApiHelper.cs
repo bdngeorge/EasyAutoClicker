@@ -5,7 +5,6 @@ namespace EasyAutoClicker.Services.Helpers;
 
 internal sealed partial class Win32ApiHelper
 {
-    internal delegate nint WndProcDelegate(nint hWnd, uint msg, nint wParam, nint lParam);
     internal delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -79,19 +78,8 @@ internal sealed partial class Win32ApiHelper
         [FieldOffset(0)] public HARDWAREINPUT hi;
     }
 
-    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
-    internal static partial nint SetWindowLongPtr(nint hWnd, int nIndex, nint newProc);
-
-    [LibraryImport("user32.dll", EntryPoint = "CallWindowProcW", SetLastError = true)]
-    internal static partial nint CallWindowProc(nint lpPrevWndFunc, nint hWnd, uint msg, nint wParam, nint lParam);
-
     [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool UnregisterHotKey(IntPtr hWnd, int id);
+    internal static partial uint GetDpiForWindow(nint hWnd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

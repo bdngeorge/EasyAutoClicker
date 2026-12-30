@@ -7,7 +7,5 @@
     <SolidColorBrush x:Key="HeaderColor" Color="#1050cc"/>
     <SolidColorBrush x:Key="BodyColor" Color="#0a0d3d"/>
     <SolidColorBrush x:Key="TextBackgroundColor" Color="#2b307a"/>
-    <SolidColorBrush x:Key="TitleBarColor" Color="#161616"/>
-    <Thickness x:Key="DefaultPadding">8</Thickness>
 
 </ResourceDictionary>

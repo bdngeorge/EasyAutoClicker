@@ -14,7 +14,10 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
     
-    <Frame x:Name="MainFrame" x:FieldModifier="internal" />
+    <!-- Scrolls when the screen is too short for the scaled window. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Frame x:Name="MainFrame" x:FieldModifier="internal" VerticalAlignment="Center" />
+    </ScrollViewer>
 
 </Window>
 

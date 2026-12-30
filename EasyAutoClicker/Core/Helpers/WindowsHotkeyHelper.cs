@@ -1,44 +1,53 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
 
 namespace EasyAutoClicker.Core.Helpers;
 
-public sealed class WindowsHotkeyHelper
+/// <summary>
+/// Watches key presses in every app without claiming the keys, so other programs still receive them.
+/// </summary>
+internal static class WindowsHotkeyHelper
 {
-    private static nint _oldWndProc = nint.Zero;
-    private static WndProcDelegate? _newWndProcDelegate;
+    private const int WH_KEYBOARD_LL = 13;
+    private const int WM_KEYDOWN = 0x0100;
+    private const int WM_SYSKEYDOWN = 0x0104;
 
-    private const int GWLP_WNDPROC = -4;
+    private static readonly HookProc _proc = HookCallback;
+    private static readonly HashSet<int> _down = [];
+    private static Action<int>? _onPressed;
+    private static nint _hook;
 
     /// <summary>
-    /// Installs a custom WndProc handler on the specified window handle.
+    /// Calls <paramref name="onPressed"/> once per physical key press. Runs inside the hook, so it must return quickly.
     /// </summary>
-    [SupportedOSPlatform("windows")]
-    internal static void Initialize(nint hwnd, WndProcDelegate messageHandler)
+    internal static void Initialize(Action<int> onPressed)
     {
-        _newWndProcDelegate = (hWnd, msg, wParam, lParam) =>
-        {
-            // Custom logic can go here
-            return messageHandler(hWnd, msg, wParam, lParam);
-        };
+        _onPressed = onPressed;
+        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
 
-        var newWndProcPtr = Marshal.GetFunctionPointerForDelegate(_newWndProcDelegate!);
-        _oldWndProc = SetWindowLongPtr(hwnd, GWLP_WNDPROC, newWndProcPtr);
-
-        if (_oldWndProc == nint.Zero)
-        {
-            throw new InvalidOperationException("Failed to subclass the window. " +
-                $"Error: {Marshal.GetLastWin32Error()}");
-        }
+        if (_hook == nint.Zero)
+            throw new InvalidOperationException("Failed to watch for hotkeys.");
     }
 
-    /// <summary>
-    /// Call the original window procedure.
-    /// </summary>
-    internal static nint CallOriginal(nint hWnd, uint msg, nint wParam, nint lParam)
+    private static nint HookCallback(int nCode, nint wParam, nint lParam)
     {
-        return CallWindowProc(_oldWndProc, hWnd, msg, wParam, lParam);
+        if (nCode >= 0)
+        {
+            int key = Marshal.ReadInt32(lParam); // vkCode is the first field
+
+            if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
+            {
+                // Holding a key repeats the key-down; only the first one counts.
+                if (_down.Add(key))
+                    _onPressed?.Invoke(key);
+            }
+            else
+            {
+                _down.Remove(key);
+            }
+        }
+        return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
 }

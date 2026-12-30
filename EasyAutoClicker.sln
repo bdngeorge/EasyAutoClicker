@@ -10,6 +10,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyAutoClicker", "EasyAutoClicker\EasyAutoClicker.csproj", "{4480DC47-840F-4BD6-A11E-DF730BF0C433}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyAutoClicker.Tests", "EasyAutoClicker.Tests\EasyAutoClicker.Tests.csproj", "{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -38,6 +40,18 @@ Global
 		{4480DC47-840F-4BD6-A11E-DF730BF0C433}.Release|x86.ActiveCfg = Release|x86
 		{4480DC47-840F-4BD6-A11E-DF730BF0C433}.Release|x86.Build.0 = Release|x86
 		{4480DC47-840F-4BD6-A11E-DF730BF0C433}.Release|x86.Deploy.0 = Release|x86
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|x64.Build.0 = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Debug|x86.Build.0 = Debug|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|ARM64.Build.0 = Release|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|x64.ActiveCfg = Release|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|x64.Build.0 = Release|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|x86.ActiveCfg = Release|Any CPU
+		{53DD0807-B57E-484C-9E13-8EBDA8CDB5BE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -43,7 +43,6 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
         services.AddSingleton<MainPage>();
         services.AddSingleton<RecordAndPlaybackPage>();
-        services.AddSingleton<SettingsPage>();
     }
 
     /// <summary>

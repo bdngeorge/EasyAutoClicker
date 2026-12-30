@@ -40,31 +40,34 @@ internal static class InputRecorderHelper
     private const uint VK_F9 = 0x78;
     private const uint VK_F10 = 0x79;
 
-    private const int _minMoveDistance = 10;           
-    private const int _minMoveTimestampDifference = 16; 
-    private static int _lastMoveTimestamp = 0;
+    private const uint LLKHF_EXTENDED = 0x01;
+
     private static int _recordingStart = 0;
 
     private static Page _originPage = new(); 
     private static volatile List<InputEvent> _inputEvents = [];
 
-    internal static void StartAllHook(Page page, int recordingStart)
+    internal static void StartAllHook(Page page, int recordingStart, bool recordKeyboard)
     {
         _originPage = page;
         _recordingStart = recordingStart;
         _inputEvents = [];
 
         var hInstance = GetModuleHandle(null);
-        _keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardProc, hInstance, 0);
+        // Not hooking at all keeps passwords out of recordings when the box is unchecked.
+        if (recordKeyboard)
+            _keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardProc, hInstance, 0);
         _mouseHook = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, hInstance, 0);
     }
 
     internal async static Task StopAllHook()
     {
         if (_keyboardHook != nint.Zero)
+        {
             UnhookWindowsHookEx(_keyboardHook);
-        if (_mouseHook != nint.Zero)
-            UnhookWindowsHookEx(_mouseHook);
+            _keyboardHook = nint.Zero;
+        }
+        StopMouseHook();
 
         if (_originPage is RecordAndPlaybackPage recordPage)
         {
@@ -110,9 +113,10 @@ internal static class InputRecorderHelper
                 Type = InputTypes.Keyboard,
                 Action = action,
                 Key = kbData.vkCode,
+                Extended = (kbData.flags & LLKHF_EXTENDED) != 0,
                 Timestamp = Environment.TickCount - _recordingStart
             };
-            Task.Run(() => _inputEvents.Add(input));
+            _inputEvents.Add(input);
         }
         return CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
     }
@@ -160,21 +164,12 @@ internal static class InputRecorderHelper
                     // If the action is not recognized, skip processing
                     return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
 
-                var lastEntry = _inputEvents.LastOrDefault(x => x.Action == InputActions.Move);
-                if (action.Action == InputActions.Move && lastEntry != null && lastEntry.Action == InputActions.Move)
-                {
-                    bool tooSoon = action.Timestamp - _lastMoveTimestamp < _minMoveTimestampDifference;
-                    bool tooClose = lastEntry.X != null && lastEntry.Y != null
-                        && Math.Abs((int)action.X - (int)lastEntry.X) < _minMoveDistance
-                        && Math.Abs((int)action.Y - (int)lastEntry.Y) < _minMoveDistance;
+                var lastMove = action.Action == InputActions.Move
+                    ? _inputEvents.LastOrDefault(x => x.Action == InputActions.Move)
+                    : null;
 
-                    if (tooSoon || tooClose)
-                    {
-                        // Skip this move event
-                        return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
-                    }
-                    _lastMoveTimestamp = action.Timestamp;
-                }
+                if (lastMove != null && InputRules.IsRedundantMove(lastMove, action))
+                    return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
 
                 _inputEvents.Add(action);
             }

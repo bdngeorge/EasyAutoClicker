@@ -12,6 +12,7 @@ public sealed class InputEvent
         Y = input.Y;
         Delta = input.Delta;
         Key = input.Key;
+        Extended = input.Extended;
         Timestamp = input.Timestamp;
     }
 
@@ -39,5 +40,6 @@ public sealed class InputEvent
     public int? Y { get; set; }
     public int? Delta { get; set; }
     public uint? Key { get; set; }
+    public bool Extended { get; set; }
     public int Timestamp { get; set; }
 }

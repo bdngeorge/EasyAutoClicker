@@ -67,6 +67,6 @@ public sealed class InputReaderService : IInputReaderService
             IntervalType = intervalType,
             LoopTypes = loopType,
             PositionType = positionType
-        };
+        }.Normalize();
     }
 }

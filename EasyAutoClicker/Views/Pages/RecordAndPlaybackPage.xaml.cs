@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,12 +31,13 @@ public sealed partial class RecordAndPlaybackPage : Page
     private static CancellationTokenSource? _playbackCts;
     private static readonly ToastContentBuilder _recordingFinishedNotif = new ToastContentBuilder()
         .AddHeader("EasyAutoClicker_0817", "EasyAutoClicker", "")
-        .AddAudio(new Uri("ms-appx:///Assets/Sounds/Notification.wav"))
+        .AddAudio(new ToastAudio { Silent = true })
         .AddText("Your recording playback has finished!");
 
     private volatile bool _isRecording = false;
     private volatile bool _isPlaying = false;
     private string _logFilePath = "";
+    private List<InputEvent>? _unsavedRecording;
 
     public RecordAndPlaybackPage(IWindowSizeService windowSizeHelper, IInputSimulationService inputHelper)
     {
@@ -65,60 +68,64 @@ public sealed partial class RecordAndPlaybackPage : Page
         }
     }
 
-    internal nint OnWindowMessage(nint wParam)
+    internal void OnHotKey(int id)
     {
-        // Handle your hotkey here (e.g., start/stop clicker)
-        if (!_isPlaying && wParam.ToInt32() == MainWindow.HOTKEY_ID_1)
-        {
+        // A disabled button means the action is not allowed right now.
+        if (id == MainWindow.HOTKEY_ID_1 && StartRecordingButton.IsEnabled)
             StartRecordingButton_Click(StartRecordingButton, new());
-        }
-        else if (!_isRecording && wParam.ToInt32() == MainWindow.HOTKEY_ID_2)
-        {
+        else if (id == MainWindow.HOTKEY_ID_2 && PlayRecordingButton.IsEnabled)
             PlayRecordingButton_Click(PlayRecordingButton, new());
-        }
-
-        return nint.Zero;
     }
 
     internal async Task SaveInputEvents(List<InputEvent> inputEvents)
     {
-        var hWnd = WindowNative.GetWindowHandle(App.Services?.GetRequiredService<MainWindow>());
-        var filePicker = new FileSavePicker
+        // Keep it playable even if the save is cancelled or fails.
+        _unsavedRecording = inputEvents;
+        ShowStatus("Unsaved recording");
+
+        try
         {
-            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = "ClickerInputEvents.json"
-        };
-        InitializeWithWindow.Initialize(filePicker, hWnd);
-
-        filePicker.FileTypeChoices.Add("JSON File", [".json"]);
-        var file = await filePicker.PickSaveFileAsync();
-
-        if (file != null)
-        {
-            var json = JsonSerializer.Serialize(inputEvents);
-
-            try
+            var hWnd = WindowNative.GetWindowHandle(App.Services?.GetRequiredService<MainWindow>());
+            var filePicker = new FileSavePicker
             {
-                await FileIO.WriteTextAsync(file, json);
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = "ClickerInputEvents.json"
+            };
+            InitializeWithWindow.Initialize(filePicker, hWnd);
 
-                FileName.Text = file.Name;
-                _logFilePath = file.Path;
-                FileName.TextTrimming = TextTrimming.CharacterEllipsis;
-                FileName.TextWrapping = TextWrapping.NoWrap;
-            }
-            catch
+            filePicker.FileTypeChoices.Add("JSON File", [".json"]);
+            var file = await filePicker.PickSaveFileAsync();
+
+            if (file == null)
             {
-                FileName.Text = "File couldn't be saved.";
-                FileName.TextTrimming = TextTrimming.None;
-                FileName.TextWrapping = TextWrapping.Wrap;
+                ShowStatus("Not saved. You can still play it.");
+                return;
             }
+
+            await FileIO.WriteTextAsync(file, JsonSerializer.Serialize(inputEvents));
+            UseFile(file);
         }
-        else
+        catch (Exception ex)
         {
-            FileName.Text = "File couldn't be opened.";
-            FileName.TextTrimming = TextTrimming.None;
-            FileName.TextWrapping = TextWrapping.Wrap;
+            Debug.WriteLine(ex);
+            ShowStatus("Couldn't save. You can still play it.");
         }
+    }
+
+    private void UseFile(StorageFile file)
+    {
+        _logFilePath = file.Path;
+        _unsavedRecording = null;
+        FileName.Text = file.Name;
+        FileName.TextTrimming = TextTrimming.CharacterEllipsis;
+        FileName.TextWrapping = TextWrapping.NoWrap;
+    }
+
+    private void ShowStatus(string message)
+    {
+        FileName.Text = message;
+        FileName.TextTrimming = TextTrimming.None;
+        FileName.TextWrapping = TextWrapping.Wrap;
     }
 
     private async void StartRecordingButton_Click(object sender, RoutedEventArgs e)
@@ -144,7 +151,7 @@ public sealed partial class RecordAndPlaybackPage : Page
 
         int recordingStart = Environment.TickCount;
 
-        InputRecorderHelper.StartAllHook(this, recordingStart);
+        InputRecorderHelper.StartAllHook(this, recordingStart, KeyboardCheck.IsChecked ?? false);
 
         _isRecording = !_isRecording;
         PlayRecordingButton.IsEnabled = false;
@@ -154,43 +161,70 @@ public sealed partial class RecordAndPlaybackPage : Page
     {
         if (_isPlaying)
         {
-            _isPlaying = !_isPlaying;
-            StartRecordingButton.IsEnabled = true;
-
+            // The playback task releases held keys and resets the buttons.
             _playbackCts?.Cancel();
-            UpdateUIOnRecordingEnd();
-
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_logFilePath)) return;
+        if (_unsavedRecording == null && string.IsNullOrWhiteSpace(_logFilePath)) return;
 
+        // Disabled while loading so a second press cannot start a second playback.
+        PlayRecordingButton.IsEnabled = false;
+        StartRecordingButton.IsEnabled = false;
+
+        var inputEvents = await ReadRecordingAsync();
+
+        PlayRecordingButton.IsEnabled = true;
+
+        if (inputEvents == null)
+        {
+            StartRecordingButton.IsEnabled = true;
+            return;
+        }
+
+        var playbackSpeed = double.Parse(PlaybackSpeedDropdown.Tag?.ToString() ?? "1.0", CultureInfo.InvariantCulture);
+        var playbackRepetitions = int.Parse(PlaybackRepetitionsDropdown.Tag?.ToString() ?? "1", CultureInfo.InvariantCulture);
+
+        _isPlaying = true;
         PlayRecordingButton.Content = "End Recording (F10)";
         PlayRecordingButton.Style = (Style)Application.Current.Resources["CustomRedButtonStyle"];
+        PlaybackRepitionsText.Text = $"Repitions Remaining: {playbackRepetitions}";
 
-        var storageFile = await StorageFile.GetFileFromPathAsync(_logFilePath);
-        var json = await FileIO.ReadTextAsync(storageFile);
-        var inputEvents = JsonSerializer.Deserialize<List<InputEvent>>(json);
+        _playbackCts = new CancellationTokenSource();
+        _ = PlayInputEventsAsync(inputEvents, playbackRepetitions, playbackSpeed, _playbackCts.Token);
+    }
 
-        var playbackSpeed = double.Parse(PlaybackSpeedDropdown.Tag?.ToString() ?? "1.0");
-        var playbackRepetitions = int.Parse(PlaybackRepetitionsDropdown.Tag?.ToString() ?? "1");
-
-        if (inputEvents == null || inputEvents.Count == 0)
+    private async Task<List<InputEvent>?> ReadRecordingAsync()
+    {
+        try
         {
-            FileName.Text = "No input events found in the file.";
-            FileName.TextTrimming = TextTrimming.None;
-            FileName.TextWrapping = TextWrapping.Wrap;
-            return;
+            var inputEvents = _unsavedRecording;
+            if (inputEvents == null)
+            {
+                var storageFile = await StorageFile.GetFileFromPathAsync(_logFilePath);
+                var json = await FileIO.ReadTextAsync(storageFile);
+                inputEvents = JsonSerializer.Deserialize<List<InputEvent>>(json);
+            }
+
+            if (inputEvents == null || inputEvents.Count == 0)
+            {
+                ShowStatus("No input events found in the file.");
+                return null;
+            }
+
+            if (inputEvents.Contains(null!))
+            {
+                ShowStatus("That file isn't a valid recording.");
+                return null;
+            }
+
+            return inputEvents;
         }
-        else
+        catch (Exception ex)
         {
-            _isPlaying = !_isPlaying;
-            StartRecordingButton.IsEnabled = false;
-            PlaybackRepitionsText.Text = $"Repitions Remaining: {playbackRepetitions}";
-
-            // Let this run on a background thread to avoid blocking the UI
-            _playbackCts = new CancellationTokenSource();
-            _ = PlayInputEventsAsync(inputEvents, playbackRepetitions, playbackSpeed, _playbackCts.Token);
+            Debug.WriteLine(ex);
+            ShowStatus("Couldn't read that file.");
+            return null;
         }
     }
 
@@ -209,18 +243,7 @@ public sealed partial class RecordAndPlaybackPage : Page
         var file = await filePicker.PickSingleFileAsync();
 
         if (file != null)
-        {
-            FileName.Text = file.Name;
-            _logFilePath = file.Path;
-            FileName.TextTrimming = TextTrimming.CharacterEllipsis;
-            FileName.TextWrapping = TextWrapping.NoWrap;
-        }
-        else
-        {
-            FileName.Text = "File couldn't be opened.";
-            FileName.TextTrimming = TextTrimming.None;
-            FileName.TextWrapping = TextWrapping.Wrap;
-        }
+            UseFile(file);
     }
 
     private void ReturnButton_Click(object sender, RoutedEventArgs e)
@@ -238,75 +261,80 @@ public sealed partial class RecordAndPlaybackPage : Page
 
     private async Task PlayInputEventsAsync(List<InputEvent> inputEvents, int repetitions, double speedMultiplier, CancellationToken token)
     {
-        if (inputEvents == null || inputEvents.Count == 0)
+        var held = new HeldInputs();
+
+        try
         {
-            UpdateUIOnRecordingEnd();
-            return;
-        }
+            // OrderBy keeps events with the same time in recorded order.
+            var ordered = inputEvents.OrderBy(x => x.Timestamp).ToList();
 
-        inputEvents.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+            var stopWatch = new Stopwatch();
+            var rng = new Random();
 
-        var stopWatch = Stopwatch.StartNew();
-        var rng = new Random(DateTime.Now.Millisecond);
+            var maxOffset = 64;
+            var randomDelayCheck = RandomDelayCheck.IsChecked ?? false;
 
-        var maxOffset = 64;
-        var randomDelayCheck = RandomDelayCheck.IsChecked ?? false;
-
-        for (int i = 0; i < repetitions; i++)
-        {
-            stopWatch.Restart();
-            int lastTimestamp = 0;
-
-            foreach (var input in inputEvents)
+            for (int i = 0; i < repetitions; i++)
             {
-                token.ThrowIfCancellationRequested();
+                stopWatch.Restart();
+                int jitter = 0;
 
-                int offset = rng.Next(0, maxOffset);
-
-                int baseTimestamp = (int)(input.Timestamp / speedMultiplier);
-                int baseDelay = baseTimestamp - lastTimestamp;
-
-                if (baseDelay > 0)
+                foreach (var input in ordered)
                 {
-                    int jitter = (randomDelayCheck && input.Action != InputActions.Move)
-                        ? offset
-                        : 0;
+                    token.ThrowIfCancellationRequested();
 
-                    int adjustedDelay = Math.Max(5, baseDelay + jitter);
+                    if (randomDelayCheck && input.Action != InputActions.Move)
+                        jitter += rng.Next(0, maxOffset);
 
-                    await Task.Delay(adjustedDelay, token);
+                    int delay = InputRules.DelayUntilDue(input.Timestamp, speedMultiplier, jitter, stopWatch.ElapsedMilliseconds);
+                    if (delay > 0)
+                        await Task.Delay(delay, token);
+
+                    if (!InputRules.ShouldPlay(input,
+                        KeyboardCheck.IsChecked ?? false,
+                        MouseClickCheck.IsChecked ?? false,
+                        MouseMoveCheck.IsChecked ?? false))
+                        continue;
+
+                    await SendAsync(input);
+                    held.Track(input);
                 }
 
-                lastTimestamp = baseTimestamp;
-
-                switch (input.Type)
-                {
-                    case InputTypes.Mouse:
-                        await SimulateMouse(input);
-                        break;
-                    case InputTypes.Keyboard:
-                        if (KeyboardCheck.IsChecked ?? false)
-                            _inputHelper.SimulateKeyPress(input);
-                        break;
-                }
+                PlaybackRepitionsText.Text = $"Repitions Remaining: {repetitions - i - 1}";
             }
-
-            int remaining = repetitions - i - 1;
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                PlaybackRepitionsText.Text = $"Repitions Remaining: {remaining}";
-            });
         }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the user.
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            ShowStatus("Playback failed: the recording has an event that can't be played.");
+        }
+        finally
+        {
+            foreach (var release in held.Releases())
+                await SendAsync(release);
 
-        UpdateUIOnRecordingEnd();
+            UpdateUIOnRecordingEnd();
+        }
+    }
+
+    private async Task SendAsync(InputEvent input)
+    {
+        if (input.Type == InputTypes.Keyboard)
+            _inputHelper.SimulateKeyPress(input);
+        else
+            await SimulateMouse(input);
     }
 
     private async Task SimulateMouse(InputEvent input)
     {
-        if (input.X == null || input.Y == null) return;
-
         if (input.Action == InputActions.Move)
         {
+            if (input.X == null || input.Y == null) return;
+
             SetCursorPos((int)input.X, (int)input.Y);
         }
         else

@@ -23,18 +23,12 @@ public interface IInputSimulationService
 
 public sealed partial class InputSimulationService : IInputSimulationService
 {
-    private const uint MOUSEEVENTF_LEFTDOWN = 0x02;
-    private const uint MOUSEEVENTF_LEFTUP = 0x04; 
-    private const uint MOUSEEVENTF_RIGHTDOWN = 0x08;
-    private const uint MOUSEEVENTF_RIGHTUP = 0x10;
-    private const uint MOUSEEVENTF_MIDDLEDOWN = 0x20;
-    private const uint MOUSEEVENTF_MIDDLEUP = 0x40;
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
-    private const uint KEYEVENTF_KEYDOWN = 0x0000;
 
     public async Task SimulateMouseClickAsync(InputEvent input)
     {
-        var mouseButtonFlags = GetMouseButtonFlag(input.Action);
+        var (flags, data) = InputRules.GetMouseData(input);
 
         if (input.X.HasValue && input.Y.HasValue) 
             SetCursorPos(input.X.Value, input.Y.Value);
@@ -49,8 +43,8 @@ public sealed partial class InputSimulationService : IInputSimulationService
                 {
                     dx = 0,
                     dy = 0,
-                    mouseData = 0,
-                    dwFlags = mouseButtonFlags,
+                    mouseData = data,
+                    dwFlags = flags,
                     time = 0,
                     dwExtraInfo = IntPtr.Zero
                 }
@@ -65,6 +59,10 @@ public sealed partial class InputSimulationService : IInputSimulationService
     {
         if (input.Key == null) return;
 
+        uint keyFlags = input.Action == InputActions.KeyUp ? KEYEVENTF_KEYUP : 0;
+        if (input.Extended)
+            keyFlags |= KEYEVENTF_EXTENDEDKEY;
+
         var keyInput = new INPUT
         {
             type = (uint)InputTypes.Keyboard,
@@ -74,7 +72,7 @@ public sealed partial class InputSimulationService : IInputSimulationService
                 {
                     wVk = (ushort)input.Key.Value,
                     wScan = 0,
-                    dwFlags = input.Action == InputActions.KeyUp ? KEYEVENTF_KEYUP : KEYEVENTF_KEYDOWN,
+                    dwFlags = keyFlags,
                     time = 0,
                     dwExtraInfo = IntPtr.Zero
                 }
@@ -82,19 +80,5 @@ public sealed partial class InputSimulationService : IInputSimulationService
         };
 
         SendInput(1, [keyInput], Marshal.SizeOf<INPUT>());
-    }
-
-    private static uint GetMouseButtonFlag(InputActions action)
-    {
-        return action switch
-        {
-            InputActions.ClickLeftDown => MOUSEEVENTF_LEFTDOWN,
-            InputActions.ClickRightDown => MOUSEEVENTF_RIGHTDOWN,
-            InputActions.ClickMiddleDown => MOUSEEVENTF_MIDDLEDOWN,
-            InputActions.ClickLeftUp => MOUSEEVENTF_LEFTUP,
-            InputActions.ClickRightUp => MOUSEEVENTF_RIGHTUP,
-            InputActions.ClickMiddleUp => MOUSEEVENTF_MIDDLEUP,
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
-        };
     }
 }
