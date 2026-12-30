@@ -9,9 +9,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
-                <ResourceDictionary Source="Resources/MainWindowResources.xaml" />
-                <ResourceDictionary Source="/Resources/ButtonResources.xaml" />
-                <ResourceDictionary Source="/Resources/DesignConstants.xaml" />
+                <ResourceDictionary Source="/Resources/Colors.xaml" />
+                <ResourceDictionary Source="/Resources/ButtonStyles.xaml" />
+                <ResourceDictionary Source="/Resources/RadioButtonStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
         </ResourceDictionary>

@@ -20,27 +20,3 @@ public enum InputActions
     KeyDown,
     KeyUp
 }
-
-public enum ClickTypes
-{
-    Single,
-    Double
-}
-
-public enum IntervalTypes
-{
-    Set,
-    Random
-}
-
-public enum LoopTypes
-{
-    Count,
-    Infinite
-}
-
-public enum PositionTypes
-{
-    Current,
-    Picked
-}

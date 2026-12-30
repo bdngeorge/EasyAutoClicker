@@ -1,4 +1,4 @@
-using EasyAutoClicker.Core.Helpers;
+using EasyAutoClicker.Interop;
 using EasyAutoClicker.Services;
 using EasyAutoClicker.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,9 +7,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using WinRT.Interop;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
-namespace EasyAutoClicker;
+namespace EasyAutoClicker.Views;
 
 public sealed partial class MainWindow : Window
 {
@@ -55,7 +55,7 @@ public sealed partial class MainWindow : Window
 
     internal void RegisterHotKeys()
     {
-        WindowsHotkeyHelper.Initialize(key =>
+        HotkeyWatcher.Initialize(key =>
         {
             int? id = (uint)key switch
             {

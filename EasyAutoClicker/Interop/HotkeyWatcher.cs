@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
-namespace EasyAutoClicker.Core.Helpers;
+namespace EasyAutoClicker.Interop;
 
 /// <summary>
 /// Watches key presses in every app without claiming the keys, so other programs still receive them.
 /// </summary>
-internal static class WindowsHotkeyHelper
+internal static class HotkeyWatcher
 {
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;

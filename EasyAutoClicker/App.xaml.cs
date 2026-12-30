@@ -1,4 +1,5 @@
 ﻿using EasyAutoClicker.Services;
+using EasyAutoClicker.Views;
 using EasyAutoClicker.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;

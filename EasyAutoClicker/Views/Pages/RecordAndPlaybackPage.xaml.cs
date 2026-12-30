@@ -1,5 +1,5 @@
 using EasyAutoClicker.Core;
-using EasyAutoClicker.Core.Helpers;
+using EasyAutoClicker.Interop;
 using EasyAutoClicker.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Toolkit.Uwp.Notifications;
@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
 namespace EasyAutoClicker.Views.Pages;
 
@@ -138,7 +138,7 @@ public sealed partial class RecordAndPlaybackPage : Page
             StartRecordingButton.Style = (Style)Application.Current.Resources["CustomGreenButtonStyle"];
             StartRecordingButton.IsEnabled = false;
 
-            await InputRecorderHelper.StopAllHook();
+            await InputRecorder.StopAllHook();
 
             StartRecordingButton.IsEnabled = true;
             PlayRecordingButton.IsEnabled = true;
@@ -151,7 +151,7 @@ public sealed partial class RecordAndPlaybackPage : Page
 
         int recordingStart = Environment.TickCount;
 
-        InputRecorderHelper.StartAllHook(this, recordingStart, KeyboardCheck.IsChecked ?? false);
+        InputRecorder.StartAllHook(this, recordingStart, KeyboardCheck.IsChecked ?? false);
 
         _isRecording = !_isRecording;
         PlayRecordingButton.IsEnabled = false;

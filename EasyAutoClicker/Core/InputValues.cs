@@ -31,3 +31,27 @@ public sealed class InputValues
     public LoopTypes LoopTypes { get; set; } = LoopTypes.Count; // Default to count
     public PositionTypes PositionType { get; set; } = PositionTypes.Current; // Default to current position
 }
+
+public enum ClickTypes
+{
+    Single,
+    Double
+}
+
+public enum IntervalTypes
+{
+    Set,
+    Random
+}
+
+public enum LoopTypes
+{
+    Count,
+    Infinite
+}
+
+public enum PositionTypes
+{
+    Current,
+    Picked
+}

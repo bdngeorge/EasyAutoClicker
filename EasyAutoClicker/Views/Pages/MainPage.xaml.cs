@@ -1,12 +1,12 @@
 using EasyAutoClicker.Core;
-using EasyAutoClicker.Core.Helpers;
+using EasyAutoClicker.Interop;
 using EasyAutoClicker.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Threading.Tasks;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
 namespace EasyAutoClicker.Views.Pages;
 
@@ -99,7 +99,7 @@ public sealed partial class MainPage : Page
         _cursorTimer.Tick += GetMousePosLoop;
         _cursorTimer.Start();
 
-        InputRecorderHelper.StartMouseHook(this);
+        InputRecorder.StartMouseHook(this);
     }
 
     private void GetMousePosLoop(object? sender, object? e)
@@ -119,7 +119,7 @@ public sealed partial class MainPage : Page
         SetCursorXBox.Text = $"{point.X}";
         SetCursorYBox.Text = $"{point.Y}";
 
-        InputRecorderHelper.StopMouseHook();
+        InputRecorder.StopMouseHook();
     }
 
     private async void ClickLoop(object? sender, object? e)

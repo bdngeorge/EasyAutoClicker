@@ -2,7 +2,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
 namespace EasyAutoClicker.Services;
 

@@ -54,26 +54,6 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4188" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250513003" />
   </ItemGroup>
-  <ItemGroup>
-    <Page Update="Resources\ButtonResources.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="Resources\DesignConstants.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="Resources\MainWindowResources.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="Views\Pages\MainPage.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="Views\Pages\RecordAndPlaybackPage.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Update="Views\SectionLabel.xaml">
-      <SubType>Designer</SubType>
-    </Page>
-  </ItemGroup>
 
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution

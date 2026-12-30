@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 
-namespace EasyAutoClicker.Services.Helpers;
+namespace EasyAutoClicker.Interop;
 
-internal sealed partial class Win32ApiHelper
+internal sealed partial class Win32Api
 {
     internal delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 

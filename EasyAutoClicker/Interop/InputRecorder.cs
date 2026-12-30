@@ -3,18 +3,14 @@ using EasyAutoClicker.Views.Pages;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
-using static EasyAutoClicker.Services.Helpers.Win32ApiHelper;
+using static EasyAutoClicker.Interop.Win32Api;
 
-namespace EasyAutoClicker.Core.Helpers;
+namespace EasyAutoClicker.Interop;
 
-[StructLayout(LayoutKind.Sequential)]
-
-internal static class InputRecorderHelper
+internal static class InputRecorder
 {
     private static readonly HookProc _keyboardProc = KeyboardHookCallback;
     private static readonly HookProc _mouseProc = MouseHookCallback;
