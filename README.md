@@ -6,37 +6,31 @@ I built this solely because I could't find a simple auto-clicker that met my nee
 
 I'm not a professional designer but the UI works.
 
-## Main Page
+## Clicker Tab
 
 Here you will find all of the normal auto-clicking features, such as:
 
-- Start/Stop buttons with F9 as the hotkey
-- Click Interval settings
-	- Set interval in milliseconds
-	- Randomize interval in milliseconds
-- Click Count settings
+- Click Settings
+	- Choose a single click, a double click, or holding the button down
 	- Choose between mouse buttons
-	- Choose between a single or double click
-	- Choose how many times to perform the click
-- Cursor Options
-	- Current location
-	- Choose a set position (coordinates)
-- Start and Stop Buttons
-	- Start/Stop auto-clicking with F9 hotkey
-- Record & Playback button
-	- Directs to the Recording page
+	- Click at the cursor, or at a set position (coordinates)
+- Timing (not used when holding)
+	- Set or randomize the interval in milliseconds
+	- Click until stopped, or a set number of times
+- One Start/Stop button, with F9 as the hotkey
 
-## Recording Page
+The app never presses the mouse on its own window. Move the cursor away to begin.
+
+## Record Tab
 
 Here you can record and playback mouse clicks and keyboard presses, with the following features:
 
 - Input type selections
-- Start Recording button
+- Record button (F9)
 	- Starts recording mouse and keyboard inputs
-	- Turns into Stop Recording button
-		- Prompts to save the recording as a JSON file
-- Play Recording button
-	- Plays back the recorded inputs
+	- Stopping prompts you to save the recording as a JSON file
+- Play button (F10)
+	- Plays back the latest or loaded recording
 - Plyback Settings
 	- Adjust the speed of playback
 	- Adjust how many times to repeat the playback

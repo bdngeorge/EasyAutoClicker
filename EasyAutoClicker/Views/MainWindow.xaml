@@ -1,21 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="EasyAutoClicker.Views.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d"
     Title="EasyAutoClicker">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop />
-    </Window.SystemBackdrop>
-    
-    <!-- Scrolls when the screen is too short for the scaled window. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Frame x:Name="MainFrame" x:FieldModifier="internal" VerticalAlignment="Center" />
-    </ScrollViewer>
+    <Grid Background="{StaticResource InkBrush}" RowDefinitions="Auto,*">
+        <Grid x:Name="Tabs" Margin="16,8,16,10" Padding="4" CornerRadius="10" ColumnSpacing="4"
+              ColumnDefinitions="*,*" Background="{StaticResource PrussianBrush}">
+            <RadioButton x:Name="ClickerTab" GroupName="Tabs" Content="Clicker" IsChecked="True"
+                         Click="ClickerTab_Click" Style="{StaticResource TabRadioButtonStyle}"/>
+            <RadioButton x:Name="RecordTab" Grid.Column="1" GroupName="Tabs" Content="Record"
+                         Click="RecordTab_Click" Style="{StaticResource TabRadioButtonStyle}"/>
+        </Grid>
 
+        <Frame x:Name="MainFrame" Grid.Row="1"/>
+    </Grid>
 </Window>
-

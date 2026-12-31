@@ -34,9 +34,9 @@ public sealed class InputReaderService : IInputReaderService
             mouseButton = InputActions.ClickRightDown;
 
         // Click type group
-        ClickTypes clickType = currentPage.SingleClick.IsChecked == true
-            ? ClickTypes.Single
-            : ClickTypes.Double;
+        ClickTypes clickType = currentPage.HoldClick.IsChecked == true ? ClickTypes.Hold
+            : currentPage.DoubleClick.IsChecked == true ? ClickTypes.Double
+            : ClickTypes.Single;
 
         // Loop type group
         LoopTypes loopType = currentPage.SetCountRepeat.IsChecked == true

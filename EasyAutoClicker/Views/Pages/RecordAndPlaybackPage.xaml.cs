@@ -1,4 +1,4 @@
-using EasyAutoClicker.Core;
+﻿using EasyAutoClicker.Core;
 using EasyAutoClicker.Interop;
 using EasyAutoClicker.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,6 @@ namespace EasyAutoClicker.Views.Pages;
 /// </summary>
 public sealed partial class RecordAndPlaybackPage : Page
 {
-    private readonly IWindowSizeService _windowSizeHelper;
     private readonly IInputSimulationService _inputHelper;
 
     private static CancellationTokenSource? _playbackCts;
@@ -36,18 +35,38 @@ public sealed partial class RecordAndPlaybackPage : Page
 
     private volatile bool _isRecording = false;
     private volatile bool _isPlaying = false;
+    private bool _isWorking = false; // Loading or saving a file
+    private int _repetitionsLeft = 0;
+    private HeldInputs _held = new();
     private string _logFilePath = "";
     private List<InputEvent>? _unsavedRecording;
 
-    public RecordAndPlaybackPage(IWindowSizeService windowSizeHelper, IInputSimulationService inputHelper)
+    public RecordAndPlaybackPage(IInputSimulationService inputHelper)
     {
-        _windowSizeHelper = windowSizeHelper;
         _inputHelper = inputHelper;
 
         InitializeComponent();
 
-        var window = App.Services?.GetRequiredService<MainWindow>();
-        _windowSizeHelper.ResizeWindow(window, 650, 330);
+        App.ReleaseInputs += () =>
+        {
+            _playbackCts?.Cancel();
+            ReleaseHeld();
+        };
+    }
+
+    private void ReleaseHeld()
+    {
+        var held = _held;
+        _held = new HeldInputs();
+
+        // Releases are key-ups and button-ups without a position, so none of them needs to wait.
+        foreach (var release in held.Releases())
+        {
+            if (release.Type == InputTypes.Keyboard)
+                _inputHelper.SimulateKeyPress(release);
+            else
+                _inputHelper.SendMouse(release);
+        }
     }
 
     private void PlaybackSpeedDropdown_Click(object sender, RoutedEventArgs e)
@@ -70,11 +89,55 @@ public sealed partial class RecordAndPlaybackPage : Page
 
     internal void OnHotKey(int id)
     {
-        // A disabled button means the action is not allowed right now.
-        if (id == MainWindow.HOTKEY_ID_1 && StartRecordingButton.IsEnabled)
-            StartRecordingButton_Click(StartRecordingButton, new());
-        else if (id == MainWindow.HOTKEY_ID_2 && PlayRecordingButton.IsEnabled)
-            PlayRecordingButton_Click(PlayRecordingButton, new());
+        if (_isWorking) return;
+
+        if (id == MainWindow.HOTKEY_ID_1 && !_isPlaying)
+            ToggleRecording();
+        else if (id == MainWindow.HOTKEY_ID_2 && _isPlaying)
+            _playbackCts?.Cancel();
+        else if (id == MainWindow.HOTKEY_ID_2 && PlayButton.IsEnabled && !_isRecording)
+            PlayRecording();
+    }
+
+    private void RecordButton_Click(object sender, RoutedEventArgs e) => ToggleRecording();
+
+    private void PlayButton_Click(object sender, RoutedEventArgs e) => PlayRecording();
+
+    private void StopButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isRecording)
+            ToggleRecording();
+        else
+            _playbackCts?.Cancel(); // The playback task releases held keys and resets the page.
+    }
+
+    private void UpdateUI()
+    {
+        bool running = _isRecording || _isPlaying;
+
+        Options.IsEnabled = !running && !_isWorking;
+        Options.Opacity = running ? 0.4 : 1;
+        Actions.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
+        StopButton.Visibility = StatusText.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        RecordButton.IsEnabled = !_isWorking;
+        PlayButton.IsEnabled = !_isWorking && (_unsavedRecording != null || _logFilePath.Length > 0);
+
+        if (_isRecording)
+        {
+            StatusText.Text = "●  Recording…";
+            StopButton.Content = "Stop recording";
+            StopButton.Tag = "F9";
+            StopButton.Style = (Style)Application.Current.Resources["StopBlueButtonStyle"];
+        }
+        else if (_isPlaying)
+        {
+            StatusText.Text = $"●  Playing… {_repetitionsLeft} left";
+            StopButton.Content = "Stop playing";
+            StopButton.Tag = "F10";
+            StopButton.Style = (Style)Application.Current.Resources["StopLightButtonStyle"];
+        }
+
+        App.Services?.GetRequiredService<MainWindow>().SetTabsEnabled(!running && !_isWorking);
     }
 
     internal async Task SaveInputEvents(List<InputEvent> inputEvents)
@@ -117,81 +180,55 @@ public sealed partial class RecordAndPlaybackPage : Page
         _logFilePath = file.Path;
         _unsavedRecording = null;
         FileName.Text = file.Name;
-        FileName.TextTrimming = TextTrimming.CharacterEllipsis;
-        FileName.TextWrapping = TextWrapping.NoWrap;
+        UpdateUI();
     }
 
-    private void ShowStatus(string message)
-    {
-        FileName.Text = message;
-        FileName.TextTrimming = TextTrimming.None;
-        FileName.TextWrapping = TextWrapping.Wrap;
-    }
+    private void ShowStatus(string message) => FileName.Text = message;
 
-    private async void StartRecordingButton_Click(object sender, RoutedEventArgs e)
+    private async void ToggleRecording()
     {
         if (_isRecording)
         {
-            _isRecording = !_isRecording;
-
-            StartRecordingButton.Content = "Start Recording (F9)";
-            StartRecordingButton.Style = (Style)Application.Current.Resources["CustomGreenButtonStyle"];
-            StartRecordingButton.IsEnabled = false;
+            _isRecording = false;
+            _isWorking = true;
+            UpdateUI();
 
             await InputRecorder.StopAllHook();
 
-            StartRecordingButton.IsEnabled = true;
-            PlayRecordingButton.IsEnabled = true;
-
+            _isWorking = false;
+            UpdateUI();
             return;
         }
 
-        StartRecordingButton.Content = "Stop Recording (F9)";
-        StartRecordingButton.Style = (Style)Application.Current.Resources["CustomRedButtonStyle"];
+        InputRecorder.StartAllHook(this, Environment.TickCount, KeyboardSwitch.IsOn);
 
-        int recordingStart = Environment.TickCount;
-
-        InputRecorder.StartAllHook(this, recordingStart, KeyboardCheck.IsChecked ?? false);
-
-        _isRecording = !_isRecording;
-        PlayRecordingButton.IsEnabled = false;
+        _isRecording = true;
+        UpdateUI();
     }
 
-    private async void PlayRecordingButton_Click(object sender, RoutedEventArgs e)
+    private async void PlayRecording()
     {
-        if (_isPlaying)
-        {
-            // The playback task releases held keys and resets the buttons.
-            _playbackCts?.Cancel();
-            return;
-        }
-
-        if (_unsavedRecording == null && string.IsNullOrWhiteSpace(_logFilePath)) return;
-
         // Disabled while loading so a second press cannot start a second playback.
-        PlayRecordingButton.IsEnabled = false;
-        StartRecordingButton.IsEnabled = false;
+        _isWorking = true;
+        UpdateUI();
 
         var inputEvents = await ReadRecordingAsync();
 
-        PlayRecordingButton.IsEnabled = true;
-
+        _isWorking = false;
         if (inputEvents == null)
         {
-            StartRecordingButton.IsEnabled = true;
+            UpdateUI();
             return;
         }
 
         var playbackSpeed = double.Parse(PlaybackSpeedDropdown.Tag?.ToString() ?? "1.0", CultureInfo.InvariantCulture);
-        var playbackRepetitions = int.Parse(PlaybackRepetitionsDropdown.Tag?.ToString() ?? "1", CultureInfo.InvariantCulture);
+        _repetitionsLeft = int.Parse(PlaybackRepetitionsDropdown.Tag?.ToString() ?? "1", CultureInfo.InvariantCulture);
 
         _isPlaying = true;
-        PlayRecordingButton.Content = "End Recording (F10)";
-        PlayRecordingButton.Style = (Style)Application.Current.Resources["CustomRedButtonStyle"];
-        PlaybackRepitionsText.Text = $"Repitions Remaining: {playbackRepetitions}";
+        UpdateUI();
 
         _playbackCts = new CancellationTokenSource();
-        _ = PlayInputEventsAsync(inputEvents, playbackRepetitions, playbackSpeed, _playbackCts.Token);
+        _ = PlayInputEventsAsync(inputEvents, _repetitionsLeft, playbackSpeed, _playbackCts.Token);
     }
 
     private async Task<List<InputEvent>?> ReadRecordingAsync()
@@ -246,23 +283,8 @@ public sealed partial class RecordAndPlaybackPage : Page
             UseFile(file);
     }
 
-    private void ReturnButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isPlaying || _isRecording) return;
-
-        var mainPage = App.Services?.GetRequiredService<MainPage>();
-        var window = App.Services?.GetRequiredService<MainWindow>();
-
-        if (window != null)
-            window.MainFrame.Content = mainPage;
-
-        _windowSizeHelper.ResizeWindow(window, 500, 725);
-    }
-
     private async Task PlayInputEventsAsync(List<InputEvent> inputEvents, int repetitions, double speedMultiplier, CancellationToken token)
     {
-        var held = new HeldInputs();
-
         try
         {
             // OrderBy keeps events with the same time in recorded order.
@@ -272,7 +294,7 @@ public sealed partial class RecordAndPlaybackPage : Page
             var rng = new Random();
 
             var maxOffset = 64;
-            var randomDelayCheck = RandomDelayCheck.IsChecked ?? false;
+            var randomDelayCheck = RandomDelaySwitch.IsOn;
 
             for (int i = 0; i < repetitions; i++)
             {
@@ -290,17 +312,20 @@ public sealed partial class RecordAndPlaybackPage : Page
                     if (delay > 0)
                         await Task.Delay(delay, token);
 
-                    if (!InputRules.ShouldPlay(input,
-                        KeyboardCheck.IsChecked ?? false,
-                        MouseClickCheck.IsChecked ?? false,
-                        MouseMoveCheck.IsChecked ?? false))
+                    if (!InputRules.ShouldPlay(input, KeyboardSwitch.IsOn, MouseClickSwitch.IsOn, MouseMoveSwitch.IsOn))
+                        continue;
+
+                    // Such as the recorded click on "Stop recording", which would now stop the playback.
+                    if (InputRules.IsButtonDown(input.Action) && input.X is int x && input.Y is int y
+                        && App.Services?.GetRequiredService<MainWindow>().Covers(x, y) == true)
                         continue;
 
                     await SendAsync(input);
-                    held.Track(input);
+                    _held.Track(input);
                 }
 
-                PlaybackRepitionsText.Text = $"Repitions Remaining: {repetitions - i - 1}";
+                _repetitionsLeft = repetitions - i - 1;
+                UpdateUI();
             }
         }
         catch (OperationCanceledException)
@@ -314,8 +339,7 @@ public sealed partial class RecordAndPlaybackPage : Page
         }
         finally
         {
-            foreach (var release in held.Releases())
-                await SendAsync(release);
+            ReleaseHeld();
 
             UpdateUIOnRecordingEnd();
         }
@@ -348,12 +372,7 @@ public sealed partial class RecordAndPlaybackPage : Page
         DispatcherQueue.TryEnqueue(() =>
         {
             _isPlaying = false;
-            PlayRecordingButton.Content = "Play Recording (F10)";
-            PlayRecordingButton.Style = (Style)Application.Current.Resources["CustomBlueButtonStyle"];
-
-            PlaybackRepitionsText.Text = $"Playback Repitions";
-
-            StartRecordingButton.IsEnabled = true;
+            UpdateUI();
 
             _recordingFinishedNotif.Show();
         });

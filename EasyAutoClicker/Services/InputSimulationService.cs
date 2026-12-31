@@ -15,6 +15,12 @@ public interface IInputSimulationService
     Task SimulateMouseClickAsync(InputEvent input);
 
     /// <summary>
+    /// Sends one mouse button or wheel event immediately.
+    /// </summary>
+    /// <param name="input">The input object.</param>
+    void SendMouse(InputEvent input);
+
+    /// <summary>
     /// Simulates a key press for the given key code.
     /// </summary>
     /// <param name="input">The input object.</param>
@@ -27,6 +33,12 @@ public sealed partial class InputSimulationService : IInputSimulationService
     private const uint KEYEVENTF_KEYUP = 0x0002;
 
     public async Task SimulateMouseClickAsync(InputEvent input)
+    {
+        await Task.Delay(5);
+        SendMouse(input);
+    }
+
+    public void SendMouse(InputEvent input)
     {
         var (flags, data) = InputRules.GetMouseData(input);
 
@@ -51,7 +63,6 @@ public sealed partial class InputSimulationService : IInputSimulationService
             }
         };
 
-        await Task.Delay(5);
         SendInput(1, [newInput], Marshal.SizeOf<INPUT>());
     }
 

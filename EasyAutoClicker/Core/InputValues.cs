@@ -35,7 +35,8 @@ public sealed class InputValues
 public enum ClickTypes
 {
     Single,
-    Double
+    Double,
+    Hold
 }
 
 public enum IntervalTypes

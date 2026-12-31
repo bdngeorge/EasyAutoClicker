@@ -163,4 +163,32 @@ public class InputRulesTests
         // Assert
         result.Should().Be(240);
     }
+
+    [Theory]
+    [InlineData(InputActions.ClickLeftDown)]
+    [InlineData(InputActions.ClickRightDown)]
+    [InlineData(InputActions.ClickMiddleDown)]
+    public void IsButtonDown_PressAction_ReturnsTrue(InputActions action)
+    {
+        // Act
+        var result = InputRules.IsButtonDown(action);
+
+        // Assert
+        result.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(InputActions.ClickLeftUp)]
+    [InlineData(InputActions.ClickRightUp)]
+    [InlineData(InputActions.ClickMiddleUp)]
+    [InlineData(InputActions.Move)]
+    [InlineData(InputActions.Scroll)]
+    public void IsButtonDown_ReleaseMoveOrScroll_ReturnsFalse(InputActions action)
+    {
+        // Act
+        var result = InputRules.IsButtonDown(action);
+
+        // Assert
+        result.Should().BeFalse();
+    }
 }

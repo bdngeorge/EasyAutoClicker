@@ -1,48 +1,42 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Shared look. Hover, pressed and disabled darken the button's own colour. -->
-    <Style x:Key="CustomButtonBaseStyle" TargetType="Button">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
+    <!-- Content is the label and Tag is the hotkey shown beside it. -->
+    <Style x:Key="ActionButtonBaseStyle" TargetType="Button">
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root">
-                        <Border
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"/>
-                        <Border x:Name="Shade" Background="Black" Opacity="0"
-                            CornerRadius="{TemplateBinding CornerRadius}"/>
-                        <ContentPresenter
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Content="{TemplateBinding Content}"
-                            Foreground="{TemplateBinding Foreground}"/>
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"/>
+                        <Border x:Name="Shade" Background="Black" Opacity="0" CornerRadius="{TemplateBinding CornerRadius}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+                            <Border BorderBrush="{TemplateBinding Foreground}" BorderThickness="1" CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                    FontSize="11" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"/>
+                            </Border>
+                        </StackPanel>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal"/>
                                 <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Shade.Opacity" Value="0.12"/>
-                                    </VisualState.Setters>
+                                    <VisualState.Setters><Setter Target="Shade.Opacity" Value="0.12"/></VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Shade.Opacity" Value="0.38"/>
-                                    </VisualState.Setters>
+                                    <VisualState.Setters><Setter Target="Shade.Opacity" Value="0.3"/></VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Shade.Opacity" Value="0.62"/>
-                                        <Setter Target="Root.Opacity" Value="0.5"/>
-                                    </VisualState.Setters>
+                                    <VisualState.Setters><Setter Target="Root.Opacity" Value="0.4"/></VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
@@ -52,27 +46,29 @@
         </Setter>
     </Style>
 
-    <Style x:Key="CustomGreenButtonStyle" TargetType="Button" BasedOn="{StaticResource CustomButtonBaseStyle}">
-        <Setter Property="Background" Value="#20b21b"/>
-        <Setter Property="Height" Value="50"/>
+    <!-- Light starts clicking, blue records, outlines stop. -->
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonBaseStyle}">
+        <Setter Property="Background" Value="{StaticResource AlabasterBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
     </Style>
 
-    <Style x:Key="CustomRedButtonStyle" TargetType="Button" BasedOn="{StaticResource CustomButtonBaseStyle}">
-        <Setter Property="Background" Value="#941313"/>
-        <Setter Property="Height" Value="50"/>
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonBaseStyle}">
+        <Setter Property="Background" Value="{StaticResource DuskBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource AlabasterBrush}"/>
     </Style>
 
-    <Style x:Key="CustomOrangeButtonStyle" TargetType="Button" BasedOn="{StaticResource CustomButtonBaseStyle}">
-        <Setter Property="Background" Value="#b66c00"/>
-        <Setter Property="Height" Value="50"/>
+    <Style x:Key="StopLightButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonBaseStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource AlabasterBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource AlabasterBrush}"/>
+        <Setter Property="BorderThickness" Value="2"/>
     </Style>
 
-    <Style x:Key="CustomFreeHeightBlueButtonStyle" TargetType="Button" BasedOn="{StaticResource CustomButtonBaseStyle}">
-        <Setter Property="Background" Value="{StaticResource HeaderColor}"/>
-    </Style>
-
-    <Style x:Key="CustomBlueButtonStyle" TargetType="Button" BasedOn="{StaticResource CustomFreeHeightBlueButtonStyle}">
-        <Setter Property="Height" Value="50"/>
+    <Style x:Key="StopBlueButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonBaseStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource AlabasterBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource DuskBrush}"/>
+        <Setter Property="BorderThickness" Value="2"/>
     </Style>
 
 </ResourceDictionary>

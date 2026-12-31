@@ -10,7 +10,7 @@ namespace EasyAutoClicker.Services;
 public interface IWindowSizeService
 {
     /// <summary>
-    /// Resizes the given window to the given width and height.
+    /// Sizes the content area of the given window.
     /// </summary>
     /// <param name="window">The window.</param>
     /// <param name="width">The desired width.</param>
@@ -32,10 +32,11 @@ public sealed class WindowSizeService : IWindowSizeService
         double scale = GetDpiForWindow(hwnd) / 96.0;
         var workArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Nearest).WorkArea;
 
-        appWindow.Resize(new Windows.Graphics.SizeInt32
+        // The client size leaves out the title bar, whose height varies.
+        appWindow.ResizeClient(new Windows.Graphics.SizeInt32
         {
             Width = (int)(width * scale),
-            Height = Math.Min((int)(height * scale), workArea.Height)
+            Height = Math.Min((int)(height * scale), workArea.Height - (int)(40 * scale))
         });
         appWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
         if (appWindow.Presenter is OverlappedPresenter presenter)

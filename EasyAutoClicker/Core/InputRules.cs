@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace EasyAutoClicker.Core;
 
@@ -26,6 +26,9 @@ public static class InputRules
         input.Type == InputTypes.Keyboard ? keyboard
         : input.Action == InputActions.Move ? mouseMove
         : mouseClick;
+
+    public static bool IsButtonDown(InputActions action) =>
+        action is InputActions.ClickLeftDown or InputActions.ClickRightDown or InputActions.ClickMiddleDown;
 
     /// <summary>
     /// The SendInput flags and data for a mouse button or wheel event.

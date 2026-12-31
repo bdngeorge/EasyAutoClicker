@@ -1,11 +1,67 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <SolidColorBrush x:Key="BackgroundColor" Color="#1d1d1d"/>
-    <SolidColorBrush x:Key="HeaderColor" Color="#1050cc"/>
-    <SolidColorBrush x:Key="BodyColor" Color="#0a0d3d"/>
-    <SolidColorBrush x:Key="TextBackgroundColor" Color="#2b307a"/>
+    <SolidColorBrush x:Key="InkBrush" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="PrussianBrush" Color="#1B263B"/>
+    <SolidColorBrush x:Key="DuskBrush" Color="#415A77"/>
+    <SolidColorBrush x:Key="DenimBrush" Color="#778DA9"/>
+    <SolidColorBrush x:Key="AlabasterBrush" Color="#E0E1DD"/>
+
+    <!-- Recolours the built-in text boxes, buttons and switches. Disabled matches normal
+         because the whole options area is dimmed while the app is busy. -->
+    <SolidColorBrush x:Key="TextControlBackground" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="TextControlForeground" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#415A77"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#415A77"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#415A77"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#778DA9"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#778DA9"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#778DA9"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#778DA9"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#778DA9"/>
+    <SolidColorBrush x:Key="ButtonBackground" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#1B263B"/>
+    <SolidColorBrush x:Key="ButtonForeground" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#415A77"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#415A77"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#415A77"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffDisabled" Color="#415A77"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="#E0E1DD"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#778DA9"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#778DA9"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#778DA9"/>
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffDisabled" Color="#778DA9"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#0D1B2A"/>
+    <SolidColorBrush x:Key="ToggleSwitchFillOffDisabled" Color="#0D1B2A"/>
 
 </ResourceDictionary>

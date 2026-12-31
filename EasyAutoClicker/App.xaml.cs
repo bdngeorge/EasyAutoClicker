@@ -20,12 +20,24 @@ public partial class App : Application
     internal MainWindow? m_window;
 
     /// <summary>
+    /// Raised when the app is closing or crashing. Handlers release any button or key they are holding.
+    /// Nothing runs if the process is killed.
+    /// </summary>
+    internal static event Action? ReleaseInputs;
+
+    internal static void ReleaseHeldInputs() => ReleaseInputs?.Invoke();
+
+    /// <summary>
     /// Initializes the singleton application object.  This is the first line of authored code
     /// executed, and as such is the logical equivalent of main() or WinMain().
     /// </summary>
     public App()
     {
         InitializeComponent();
+
+        // Covers the UI thread and background threads respectively.
+        UnhandledException += (_, _) => ReleaseHeldInputs();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => ReleaseHeldInputs();
 
         var services = new ServiceCollection();
 

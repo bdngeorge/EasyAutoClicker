@@ -1,10 +1,10 @@
-using EasyAutoClicker.Interop;
+﻿using EasyAutoClicker.Interop;
 using EasyAutoClicker.Services;
 using EasyAutoClicker.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using System;
 using WinRT.Interop;
 using static EasyAutoClicker.Interop.Win32Api;
@@ -33,18 +33,45 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
 
-        _windowSizeHelper.ResizeWindow(this, 500, 725);
+        _windowSizeHelper.ResizeWindow(this, 440, 560);
 
         AppWindow.SetIcon("Assets/TitleBarLogo-size-32.ico");
 
         var titleBar = AppWindow.TitleBar;
-        titleBar.BackgroundColor = Colors.Black;
-        titleBar.ForegroundColor = Colors.White;
-        titleBar.ButtonBackgroundColor = Colors.Black;
-        titleBar.ButtonForegroundColor = Colors.White;
+        var ink = ((SolidColorBrush)Application.Current.Resources["InkBrush"]).Color;
+        var denim = ((SolidColorBrush)Application.Current.Resources["DenimBrush"]).Color;
+        titleBar.BackgroundColor = titleBar.InactiveBackgroundColor = ink;
+        titleBar.ButtonBackgroundColor = titleBar.ButtonInactiveBackgroundColor = ink;
+        titleBar.ForegroundColor = titleBar.ButtonForegroundColor = denim;
 
         var mainPage = App.Services?.GetRequiredService<MainPage>();
         MainFrame.Content = mainPage;
+
+        // Never leave a button or key held down after the window is gone.
+        Closed += (_, _) => App.ReleaseHeldInputs();
+    }
+
+    private void ClickerTab_Click(object sender, RoutedEventArgs e) =>
+        MainFrame.Content = App.Services?.GetRequiredService<MainPage>();
+
+    private void RecordTab_Click(object sender, RoutedEventArgs e) =>
+        MainFrame.Content = App.Services?.GetRequiredService<RecordAndPlaybackPage>();
+
+    /// <summary>
+    /// Locked while a page is busy, so its stop button and hotkey stay reachable.
+    /// </summary>
+    internal void SetTabsEnabled(bool enabled) => ClickerTab.IsEnabled = RecordTab.IsEnabled = enabled;
+
+    /// <summary>
+    /// True when a screen point is on this window. The app never presses the mouse there,
+    /// or it would press its own stop button.
+    /// </summary>
+    internal bool Covers(int x, int y)
+    {
+        var position = AppWindow.Position;
+        var size = AppWindow.Size;
+        return x >= position.X && x < position.X + size.Width
+            && y >= position.Y && y < position.Y + size.Height;
     }
 
     internal void MakeWindowTopmost()
