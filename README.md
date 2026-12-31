@@ -6,6 +6,12 @@ I built this solely because I could't find a simple auto-clicker that met my nee
 
 I'm not a professional designer but the UI works.
 
+## Installing
+
+1. Download the zip for your system (most PCs need `x64`) from the [Releases page](https://github.com/bdngeorge/EasyAutoClicker/releases)
+2. Unzip it
+3. Right-click `Install.ps1` and choose **Run with PowerShell**. You'll be asked to trust the signing certificate
+
 ## Clicker Tab
 
 Here you will find all of the normal auto-clicking features, such as:
@@ -31,11 +37,9 @@ Here you can record and playback mouse clicks and keyboard presses, with the fol
 	- Stopping prompts you to save the recording as a JSON file
 - Play button (F10)
 	- Plays back the latest or loaded recording
-- Plyback Settings
+- Playback Settings
 	- Adjust the speed of playback
 	- Adjust how many times to repeat the playback
 	- Add some randomization to the playback speed (+ 0-Xms)
 	- Load file button
 		- Prompts to select a JSON file to load
-- Back button
-	- Returns to the main auto-clicking page
