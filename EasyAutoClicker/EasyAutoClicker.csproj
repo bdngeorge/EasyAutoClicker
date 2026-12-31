@@ -71,7 +71,6 @@
     <PublishTrimmed>False</PublishTrimmed>
     <GenerateAppInstallerFile>True</GenerateAppInstallerFile>
     <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
-    <PackageCertificateThumbprint>2F40B37C7190D4CC8C793A59174A18FFA77BC253</PackageCertificateThumbprint>
     <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
     <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
     <AppxSymbolPackageEnabled>True</AppxSymbolPackageEnabled>
@@ -80,5 +79,7 @@
     <AppInstallerUri>https://github.com/bdngeorge/EasyAutoClicker/releases/download/Release-1.0.7/EasyAutoClicker_1.0.7._x64.zip</AppInstallerUri>
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
     <AppxBundlePlatforms>x86|x64|arm64</AppxBundlePlatforms>
+    <PackageCertificateKeyFile>EasyAutoClicker_TemporaryKey.pfx</PackageCertificateKeyFile>
+    <AppxPackageSigningTimestampServerUrl>http://timestamp.digicert.com</AppxPackageSigningTimestampServerUrl>
   </PropertyGroup>
 </Project>
